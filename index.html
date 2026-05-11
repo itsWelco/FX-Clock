@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ForexClock ZW — Bulawayo Trader</title>
+    <meta name="theme-color" content="#0a0c0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FX ZW">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ForexClock%20ZW%22%2C%22short_name%22%3A%22FX%20ZW%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0c0f%22%2C%22theme_color%22%3A%22%230a0c0f%22%2C%22description%22%3A%22Bulawayo%20forex%20session%20clock%2C%20journal%20%26%20analysis%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%253Ccircle%20cx%3D'50'%20cy%3D'50'%20r%3D'48'%20fill%3D'%23f59e0b'%2F%3E%253Ctext%20x%3D'50'%20y%3D'68'%20text-anchor%3D'middle'%20font-size%3D'48'%20fill%3D'%230a0c0f'%3E%F0%9F%95%90%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22100x100%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0c0f;
+            --surface: #111418;
+            --surface2: #181c22;
+            --border: rgba(255, 255, 255, 0.07);
+            --text: #e8eaf0;
+            --muted: #6b7280;
+            --sydney: #3b82f6;
+            --tokyo: #10b981;
+            --london: #f59e0b;
+            --newyork: #ef4444;
+            --overlap: #a855f7;
+            --overlap-glow: rgba(168, 85, 247, 0.5);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body.overlap-active::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 70% 40%, rgba(168,85,247,0.06) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+            transition: opacity 1s ease;
+        }
+        .container { max-width: 920px; margin: 0 auto; padding: 24px 20px 40px; position: relative; z-index: 1; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+        .tab-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 8px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        .tab-btn.active { background: var(--surface2); color: var(--text); border-color: rgba(255,255,255,0.12); }
+        .tab-view { display: none; }
+        .tab-view.active { display: block; }
+
+        /* Dashboard styles (unchanged) */
+        .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 14px; }
+        .logo { font-size: 11px; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+        .title { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+        .title span { color: var(--london); }
+        .cat-clock { text-align: right; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 18px; min-width: 170px; position: relative; }
+        .cat-clock .pulse-ring { position: absolute; inset: -3px; border-radius: 17px; border: 2px solid transparent; pointer-events: none; animation: clockPulse 3s ease-in-out infinite; }
+        @keyframes clockPulse { 0%,100%{ border-color: transparent; box-shadow: 0 0 0 rgba(245,158,11,0); } 50%{ border-color: rgba(245,158,11,0.25); box-shadow: 0 0 18px rgba(245,158,11,0.08); } }
+        .cat-label { font-size: 10px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+        .cat-time { font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 500; line-height: 1.1; letter-spacing: 0.04em; transition: color 0.3s; }
+        .cat-time.overlap-glow { color: #fbbf24; text-shadow: 0 0 20px rgba(245,158,11,0.4); }
+        .cat-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+        .status-strip { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; transition: border-color 0.5s, box-shadow 0.5s; }
+        .status-strip.highlight { border-color: rgba(168,85,247,0.35); box-shadow: 0 0 20px rgba(168,85,247,0.08); }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; animation: pulse 2s ease-in-out infinite; flex-shrink: 0; transition: background 0.3s, box-shadow 0.3s; }
+        @keyframes pulse { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.5; transform:scale(1.4); } }
+        .status-text { font-size: 13px; color: var(--muted); line-height: 1.3; }
+        .status-text strong { color: var(--text); }
+        .status-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+        .badge {
+            font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+            padding: 4px 11px; border-radius: 99px; font-weight: 700; border: 1px solid; white-space: nowrap;
+        }
+
+        .next-session-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .nsb-label { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+        .nsb-info { font-size: 13px; font-weight: 700; }
+        .nsb-countdown { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; color: var(--london); }
+
+        .timeline-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 14px; margin-bottom: 20px; position: relative; overflow: visible; }
+        .tl-label { font-size: 10px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 16px; }
+        .tl-track { position: relative; height: 44px; margin-bottom: 8px; }
+        .tl-bg { position: absolute; top:16px; left:0; right:0; height:12px; background: rgba(255,255,255,0.03); border-radius:6px; }
+        .tl-seg { position:absolute; top:16px; height:12px; border-radius:6px; opacity:0.55; transition:opacity 0.4s,box-shadow 0.4s; cursor:pointer; z-index:1; }
+        .tl-seg.active { opacity:1; z-index:3; box-shadow:0 0 14px currentColor; }
+        .tl-seg:hover { opacity:0.9; z-index:4; }
+        .tl-overlap-highlight {
+            position: absolute; top:16px; height:12px; border-radius:6px;
+            background: var(--overlap); opacity:0; z-index:2; transition: opacity 0.5s, box-shadow 0.5s; pointer-events: none;
+        }
+        .tl-overlap-highlight.blazing {
+            opacity: 0.85; box-shadow: 0 0 20px var(--overlap-glow), 0 0 40px rgba(168,85,247,0.3);
+            animation: overlapFlicker 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes overlapFlicker { 0%{ box-shadow:0 0 16px var(--overlap-glow),0 0 32px rgba(168,85,247,0.2); } 100%{ box-shadow:0 0 24px var(--overlap-glow),0 0 48px rgba(168,85,247,0.4); } }
+        .tl-now { position:absolute; top:10px; width:2px; height:28px; background:white; border-radius:1px; box-shadow:0 0 10px rgba(255,255,255,0.9),0 0 24px rgba(255,255,255,0.3); z-index:10; transition:left 0.8s linear; pointer-events:none; }
+        .tl-now::after { content:''; position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); width:0;height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid white; filter: drop-shadow(0 0 3px rgba(255,255,255,0.7)); }
+        .tl-ticks { display:flex; justify-content:space-between; padding:0 0; }
+        .tl-tick { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); }
+        .tl-legend { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
+        .tl-leg-item { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+        .tl-leg-dot { width:9px; height:9px; border-radius:3px; }
+
+        .sessions-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin-bottom:20px; }
+        .session-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; position:relative; overflow:hidden; transition: border-color 0.4s, transform 0.25s, box-shadow 0.4s; }
+        .session-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:3px 3px 0 0; transition:opacity 0.3s; opacity:0.35; }
+        .session-card.active { border-color:rgba(255,255,255,0.18); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+        .session-card.active::before { opacity:1; }
+        .sc-flag { font-size:22px; margin-bottom:8px; }
+        .sc-name { font-size:14px; font-weight:700; margin-bottom:3px; }
+        .sc-time { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); margin-bottom:8px; }
+        .sc-open-label { font-size:10px; letter-spacing:0.1em; text-transform:uppercase; font-weight:700; margin-bottom:6px; }
+        .sc-pairs { font-size:11px; color:var(--muted); line-height:1.6; }
+        .sc-countdown { font-family:'JetBrains Mono',monospace; font-size:11px; margin-top:8px; padding:4px 10px; border-radius:6px; background:rgba(255,255,255,0.04); display:inline-block; }
+
+        .overlap-section { margin-bottom:20px; }
+        .section-title { font-size:10px; letter-spacing:0.12em; color:var(--muted); text-transform:uppercase; margin-bottom:12px; }
+        .overlap-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 20px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; transition: border-color 0.5s, box-shadow 0.5s, background 0.5s; }
+        .overlap-card.hot { border-color:rgba(168,85,247,0.3); background:linear-gradient(135deg, rgba(168,85,247,0.06), var(--surface)); }
+        .overlap-card.hot.blazing { border-color:rgba(168,85,247,0.55); box-shadow:0 0 28px rgba(168,85,247,0.12); }
+        .ov-name { font-size:14px; font-weight:700; }
+        .ov-pairs { font-size:11px; color:var(--muted); }
+        .ov-time { font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:500; }
+        .ov-note { font-size:10px; color:var(--muted); margin-top:3px; }
+
+        .news-section { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 20px; margin-bottom:20px; }
+        .news-row { display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); gap:10px; flex-wrap:wrap; }
+        .news-row:last-child { border-bottom:none; padding-bottom:0; }
+        .news-row:first-child { padding-top:0; }
+        .nr-event { font-size:12px; font-weight:700; }
+        .nr-detail { font-size:11px; color:var(--muted); margin-top:1px; }
+        .nr-time { font-family:'JetBrains Mono',monospace; font-size:12px; text-align:right; }
+        .impact { font-size:9px; padding:2px 7px; border-radius:4px; text-transform:uppercase; letter-spacing:0.08em; font-weight:700; display:inline-block; margin-top:2px; }
+        .impact.high { background:rgba(239,68,68,0.18); color:#ef4444; }
+        .impact.med { background:rgba(245,158,11,0.18); color:#f59e0b; }
+
+        .news-sources-section { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 20px; margin-bottom:20px; }
+        .news-links-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:10px; margin-top:10px; }
+        .news-link-card {
+            display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px;
+            background:var(--surface2); border:1px solid var(--border); text-decoration:none; color:var(--text);
+            font-size:12px; font-weight:600; transition: all 0.25s; cursor:pointer;
+        }
+        .news-link-card:hover { border-color:rgba(255,255,255,0.2); background:rgba(255,255,255,0.03); transform:translateY(-1px); }
+
+        .footer { text-align:center; font-size:11px; color:var(--muted); padding:14px 0; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; }
+        .notif-toggle-wrap { display:flex; align-items:center; gap:8px; font-size:10px; letter-spacing:0.08em; color:var(--muted); text-transform:uppercase; cursor:pointer; user-select:none; }
+        .notif-toggle { width:36px; height:20px; border-radius:10px; background:var(--surface2); border:1px solid var(--border); position:relative; cursor:pointer; transition: background 0.3s; }
+        .notif-toggle.on { background:rgba(168,85,247,0.3); border-color:rgba(168,85,247,0.5); }
+        .notif-toggle::after { content:''; position:absolute; top:3px; left:3px; width:12px; height:12px; border-radius:50%; background:var(--muted); transition: all 0.3s; }
+        .notif-toggle.on::after { left:19px; background:var(--overlap); box-shadow:0 0 6px var(--overlap-glow); }
+
+        /* Journal styles */
+        .journal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px; }
+        .btn { background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:8px 16px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; transition: all 0.2s; }
+        .btn:hover { border-color:rgba(255,255,255,0.2); background:rgba(255,255,255,0.05); }
+        .btn.primary { background:var(--london); color:#0a0c0f; border-color:var(--london); font-weight:700; }
+        .btn.primary:disabled { opacity:0.5; cursor:not-allowed; }
+        .trade-form { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:20px; display:none; }
+        .trade-form.show { display:block; }
+        .form-row { display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap; align-items:flex-end; }
+        .form-group { display:flex; flex-direction:column; gap:4px; flex:1; min-width:120px; }
+        .form-group label { font-size:10px; letter-spacing:0.1em; color:var(--muted); text-transform:uppercase; }
+        .form-group input, .form-group select, .form-group textarea {
+            background:var(--surface2); border:1px solid var(--border); color:var(--text);
+            padding:8px 10px; border-radius:8px; font-family:'JetBrains Mono',monospace; font-size:13px;
+        }
+        .trade-list { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; max-height:50vh; overflow-y:auto; }
+        .trade-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:8px; }
+        .trade-item:last-child { border-bottom:none; }
+        .trade-info { font-size:12px; }
+        .trade-info .pair { font-weight:700; }
+        .trade-profit { font-weight:700; }
+        .trade-profit.win { color:#10b981; }
+        .trade-profit.loss { color:#ef4444; }
+        .delete-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:4px; }
+        .analysis-box { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-top:16px; display:none; }
+        .analysis-box.show { display:block; }
+        .analysis-text { font-family:'JetBrains Mono',monospace; font-size:12px; white-space:pre-wrap; color:var(--text); }
+        .loading { color:var(--london); }
+
+        .toast { position:fixed; bottom:24px; right:24px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 18px; font-size:12px; font-weight:600; color:var(--text); z-index:100; opacity:0; transform:translateY(20px); pointer-events:none; transition: all 0.4s; box-shadow:0 8px 24px rgba(0,0,0,0.5); }
+        .toast.show { opacity:1; transform:translateY(0); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-dashboard-btn">Dashboard</button>
+        <button class="tab-btn" id="tab-journal-btn">Trading Journal & Analysis</button>
+    </div>
+
+    <!-- Dashboard view -->
+    <div class="tab-view active" id="tab-dashboard">
+        <div class="header">
+            <div>
+                <div class="logo">Bulawayo · CAT (UTC+2)</div>
+                <div class="title">Forex<span>Clock</span> ZW</div>
+            </div>
+            <div class="cat-clock">
+                <div class="pulse-ring"></div>
+                <div class="cat-label">Your time · CAT</div>
+                <div class="cat-time" id="clock">--:--:--</div>
+                <div class="cat-date" id="date-display">---</div>
+            </div>
+        </div>
+
+        <div class="status-strip" id="status-strip">
+            <div class="status-dot" id="status-dot"></div>
+            <div class="status-text" id="status-text">Loading...</div>
+            <div class="status-badges" id="status-badges"></div>
+        </div>
+
+        <div class="next-session-bar" id="next-session-bar">
+            <div><div class="nsb-label">Next session opens</div><div class="nsb-info" id="nsb-name">—</div></div>
+            <div class="nsb-countdown" id="nsb-countdown">—</div>
+        </div>
+
+        <div class="timeline-wrap">
+            <div class="tl-label">24-hour session map (CAT)</div>
+            <div class="tl-track">
+                <div class="tl-bg"></div>
+                <div class="tl-overlap-highlight" id="tl-overlap-highlight"></div>
+                <div class="tl-seg" id="seg-sydney" style="background:var(--sydney)" title="Sydney: 00:00–09:00 CAT"></div>
+                <div class="tl-seg" id="seg-tokyo" style="background:var(--tokyo)" title="Tokyo: 01:00–10:00 CAT"></div>
+                <div class="tl-seg" id="seg-london" style="background:var(--london)" title="London: 10:00–19:00 CAT"></div>
+                <div class="tl-seg" id="seg-ny" style="background:var(--newyork)" title="New York: 15:00–24:00 CAT"></div>
+                <div class="tl-now" id="tl-now"></div>
+            </div>
+            <div class="tl-ticks">
+                <span class="tl-tick">00:00</span><span class="tl-tick">06:00</span><span class="tl-tick">12:00</span><span class="tl-tick">18:00</span><span class="tl-tick">24:00</span>
+            </div>
+            <div class="tl-legend">
+                <div class="tl-leg-item"><div class="tl-leg-dot" style="background:var(--sydney)"></div>Sydney</div>
+                <div class="tl-leg-item"><div class="tl-leg-dot" style="background:var(--tokyo)"></div>Tokyo</div>
+                <div class="tl-leg-item"><div class="tl-leg-dot" style="background:var(--london)"></div>London</div>
+                <div class="tl-leg-item"><div class="tl-leg-dot" style="background:var(--newyork)"></div>New York</div>
+                <div class="tl-leg-item"><div class="tl-leg-dot" style="background:var(--overlap)"></div>LN+NY Overlap</div>
+            </div>
+        </div>
+
+        <div class="section-title">Sessions</div>
+        <div class="sessions-grid" id="sessions-grid"></div>
+
+        <div class="overlap-section">
+            <div class="section-title">Overlap windows</div>
+            <div class="overlap-card" id="overlap-tj">
+                <div class="ov-left"><div class="ov-name">Tokyo + London</div><div class="ov-pairs">EUR/JPY · GBP/JPY · USD/JPY</div></div>
+                <div class="ov-right"><div class="ov-time">10:00 – 10:00 CAT</div><div class="ov-note" id="ov-tj-status">Brief 1-hour window</div></div>
+            </div>
+            <div class="overlap-card hot" id="overlap-lny">
+                <div class="ov-left"><div class="ov-name"><span class="fire">🔥</span> London + New York</div><div class="ov-pairs">EUR/USD · GBP/USD · USD/JPY · USD/CAD</div></div>
+                <div class="ov-right"><div class="ov-time" style="color:var(--overlap)">15:00 – 19:00 CAT</div><div class="ov-note" id="ov-lny-status">Highest volume of the day</div></div>
+            </div>
+        </div>
+
+        <div class="news-section">
+            <div class="section-title" style="margin-bottom:10px">Key recurring news events (CAT)</div>
+            <div class="news-row"><div><div class="nr-event">US Non-Farm Payrolls</div><div class="nr-detail">1st Friday each month</div></div><div style="text-align:right"><div class="nr-time">~15:30 CAT</div><span class="impact high">High</span></div></div>
+            <div class="news-row"><div><div class="nr-event">FOMC Rate Decision</div><div class="nr-detail">8× per year</div></div><div style="text-align:right"><div class="nr-time">~21:00 CAT</div><span class="impact high">High</span></div></div>
+            <div class="news-row"><div><div class="nr-event">ECB Rate Decision</div><div class="nr-detail">8× per year, Thursdays</div></div><div style="text-align:right"><div class="nr-time">~13:15 CAT</div><span class="impact high">High</span></div></div>
+            <div class="news-row"><div><div class="nr-event">UK CPI / GDP</div><div class="nr-detail">Monthly release</div></div><div style="text-align:right"><div class="nr-time">09:00–10:00 CAT</div><span class="impact med">Med</span></div></div>
+            <div class="news-row"><div><div class="nr-event">US CPI</div><div class="nr-detail">Monthly, 2nd or 3rd week</div></div><div style="text-align:right"><div class="nr-time">~15:30 CAT</div><span class="impact high">High</span></div></div>
+        </div>
+
+        <div class="news-sources-section">
+            <div class="section-title" style="margin-bottom:6px">📡 Live news & economic calendars</div>
+            <div class="news-links-grid">
+                <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener" class="news-link-card"><span class="news-link-icon" style="background:#1a3a5c;color:#60a5fa;">FF</span> ForexFactory</a>
+                <a href="https://www.dailyfx.com/economic-calendar" target="_blank" rel="noopener" class="news-link-card"><span class="news-link-icon" style="background:#1a2e1a;color:#4ade80;">DF</span> DailyFX</a>
+                <a href="https://www.investing.com/economic-calendar/" target="_blank" rel="noopener" class="news-link-card"><span class="news-link-icon" style="background:#2a1a3a;color:#c084fc;">IN</span> Investing.com</a>
+                <a href="https://www.bloomberg.com/markets" target="_blank" rel="noopener" class="news-link-card"><span class="news-link-icon" style="background:#1a1a1a;color:#f59e0b;">BB</span> Bloomberg</a>
+                <a href="https://www.reuters.com/markets/" target="_blank" rel="noopener" class="news-link-card"><span class="news-link-icon" style="background:#1a2a3a;color:#f87171;">RT</span> Reuters</a>
+                <a href="https://www.marketwatch.com/economy-politics/calendar" target="_blank" rel="noopener" class="news-link-card"><span class="news-link-icon" style="background:#1a2820;color:#34d399;">MW</span> MarketWatch</a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <span>ForexClock ZW · Bulawayo, Zimbabwe (CAT · UTC+2)</span>
+            <span class="notif-toggle-wrap" id="notif-toggle-wrap" title="Toggle browser notifications for session opens">
+                <span>🔔 Alerts</span>
+                <div class="notif-toggle" id="notif-toggle"></div>
+            </span>
+        </div>
+    </div>
+
+    <!-- Journal view -->
+    <div class="tab-view" id="tab-journal">
+        <div class="journal-header">
+            <h2 style="font-size:20px;">Trading Journal</h2>
+            <button class="btn primary" id="add-trade-btn">+ New Trade</button>
+        </div>
+        <div class="trade-form" id="trade-form">
+            <div class="form-row">
+                <div class="form-group"><label>Date & Time</label><input type="datetime-local" id="trade-date"></div>
+                <div class="form-group"><label>Pair</label><input type="text" id="trade-pair" placeholder="EUR/USD"></div>
+                <div class="form-group"><label>Direction</label><select id="trade-direction"><option>Buy</option><option>Sell</option></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Entry Price</label><input type="number" step="0.00001" id="trade-entry"></div>
+                <div class="form-group"><label>Exit Price</label><input type="number" step="0.00001" id="trade-exit"></div>
+                <div class="form-group"><label>Stop Loss</label><input type="number" step="0.00001" id="trade-sl"></div>
+                <div class="form-group"><label>Take Profit</label><input type="number" step="0.00001" id="trade-tp"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group" style="flex:2"><label>Notes</label><textarea id="trade-notes" rows="2"></textarea></div>
+            </div>
+            <div class="form-row">
+                <button class="btn primary" id="save-trade-btn">Save Trade</button>
+                <button class="btn" id="cancel-trade-btn">Cancel</button>
+            </div>
+        </div>
+
+        <div class="trade-list" id="trade-list"><p style="color:var(--muted);font-size:12px;">No trades recorded yet.</p></div>
+        <div style="margin-top:12px; display:flex; gap:12px; align-items:center;">
+            <button class="btn primary" id="load-python-btn" style="display:none;">⚡ Load Python Engine</button>
+            <button class="btn primary" id="analyze-btn" disabled>🔍 Analyze Trades with Python</button>
+        </div>
+        <div class="analysis-box" id="analysis-box">
+            <div class="analysis-text" id="analysis-output"></div>
+        </div>
+        <button class="btn" id="export-btn" style="margin-top:12px;">📥 Export Trades (JSON)</button>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== PWA Service Worker Registration ==========
+if ('serviceWorker' in navigator) {
+    const swCode = `
+        const CACHE_NAME = 'forexclock-zw-v2';
+        const urlsToCache = ['/'];
+        self.addEventListener('install', event => {
+            event.waitUntil(
+                caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+            );
+        });
+        self.addEventListener('fetch', event => {
+            event.respondWith(
+                caches.match(event.request).then(response => response || fetch(event.request))
+            );
+        });
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    const swUrl = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ========== Constants & State ==========
+const SESSIONS = [
+    { id:'sydney', flag:'🇦🇺', name:'Sydney', color:'var(--sydney)', open:0, close:9, pairs:'AUD/USD · AUD/JPY · NZD/USD · AUD/NZD', tlLeft:'0%', tlWidth:'37.5%' },
+    { id:'tokyo', flag:'🇯🇵', name:'Tokyo', color:'var(--tokyo)', open:1, close:10, pairs:'USD/JPY · EUR/JPY · GBP/JPY · AUD/JPY', tlLeft:'4.1667%', tlWidth:'37.5%' },
+    { id:'london', flag:'🇬🇧', name:'London', color:'var(--london)', open:10, close:19, pairs:'EUR/USD · GBP/USD · EUR/GBP · USD/CHF', tlLeft:'41.6667%', tlWidth:'37.5%' },
+    { id:'newyork', flag:'🇺🇸', name:'New York', color:'var(--newyork)', open:15, close:24, pairs:'EUR/USD · USD/JPY · GBP/USD · USD/CAD', tlLeft:'62.5%', tlWidth:'37.5%' }
+];
+const OVERLAP_LNY = { start:15, end:19, tlLeft:'62.5%', tlWidth:'16.6667%' };
+const NOTIFY_BEFORE_MINUTES = 5;
+const NOTIFY_COOLDOWN = 4 * 3600000;
+let notificationsEnabled = false;
+let notifiedSessions = {};
+let pyodideLoaded = false;
+let pyodide = null;
+
+// ========== IndexedDB for Journal ==========
+const DB_NAME = 'forexjournal';
+const DB_VERSION = 1;
+let db;
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('trades')) {
+                const store = db.createObjectStore('trades', { keyPath:'id', autoIncrement:true });
+                store.createIndex('date','date');
+            }
+        };
+        request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        request.onerror = (e) => reject(e);
+    });
+}
+function addTrade(trade) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('trades','readwrite');
+        const store = tx.objectStore('trades');
+        const request = store.add(trade);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = reject;
+    });
+}
+function getAllTrades() {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('trades','readonly');
+        const store = tx.objectStore('trades');
+        const request = store.getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = reject;
+    });
+}
+function deleteTrade(id) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('trades','readwrite');
+        const store = tx.objectStore('trades');
+        store.delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = reject;
+    });
+}
+
+// ========== Utility ==========
+function getCATTime() {
+    try { return new Date(new Date().toLocaleString('en-US', { timeZone:'Africa/Harare' })); }
+    catch(e) { const now = new Date(); const utc = now.getTime() + now.getTimezoneOffset()*60000; return new Date(utc + 2*3600000); }
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+function formatCountdown(secs) {
+    if (secs<=0) return null;
+    const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60), s = secs%60;
+    return h>0 ? `${h}h ${pad(m)}m ${pad(s)}s` : m>0 ? `${m}m ${pad(s)}s` : `${s}s`;
+}
+function formatCountdownShort(secs) {
+    if (secs<=0) return 'Now';
+    const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60);
+    return h>0 ? `${h}h ${pad(m)}m` : `${m}m`;
+}
+function isOpen(session, h, m) {
+    const total = h*60+m;
+    if (session.close===24) return total >= session.open*60;
+    return total >= session.open*60 && total < session.close*60;
+}
+function isOverlapActive(overlap, h, m) {
+    const total = h*60+m;
+    if (overlap.end===24) return total >= overlap.start*60;
+    return total >= overlap.start*60 && total < overlap.end*60;
+}
+function secsUntilOpen(session, h, m, s) {
+    let diff = session.open*3600 - (h*3600 + m*60 + s);
+    if (diff<0) diff += 86400;
+    return diff;
+}
+function secsUntilClose(session, h, m, s) {
+    let diff = session.close*3600 - (h*3600 + m*60 + s);
+    if (diff<0) diff += 86400;
+    return diff;
+}
+
+// ========== Dashboard Rendering ==========
+function buildSessionCards() {
+    const grid = document.getElementById('sessions-grid');
+    grid.innerHTML = '';
+    SESSIONS.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'session-card'; card.id = 'card-'+s.id;
+        card.innerHTML = `
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${s.color};border-radius:3px 3px 0 0;opacity:0.35" id="bar-${s.id}"></div>
+            <div class="sc-flag">${s.flag}</div><div class="sc-name">${s.name}</div>
+            <div class="sc-time">${pad(s.open)}:00 – ${s.close===24?'00:00':pad(s.close)+':00'} CAT</div>
+            <div class="sc-open-label" id="label-${s.id}">Closed</div>
+            <div class="sc-pairs">${s.pairs}</div>
+            <div class="sc-countdown" id="cd-${s.id}"></div>`;
+        grid.appendChild(card);
+    });
+}
+function updateTimeline(cat) {
+    const h = cat.getHours(), m = cat.getMinutes(), s = cat.getSeconds();
+    const pct = ((h*3600 + m*60 + s) / 86400) * 100;
+    document.getElementById('tl-now').style.left = pct + '%';
+    SESSIONS.forEach(sess => {
+        const seg = document.getElementById('seg-'+sess.id);
+        seg.style.left = sess.tlLeft; seg.style.width = sess.tlWidth;
+        seg.classList.toggle('active', isOpen(sess, h, m));
+    });
+    const overlapHL = document.getElementById('tl-overlap-highlight');
+    overlapHL.style.left = OVERLAP_LNY.tlLeft; overlapHL.style.width = OVERLAP_LNY.tlWidth;
+    overlapHL.classList.toggle('blazing', isOverlapActive(OVERLAP_LNY, h, m));
+}
+function updateStatus(cat) {
+    const h = cat.getHours(), m = cat.getMinutes();
+    const openSessions = SESSIONS.filter(s => isOpen(s, h, m));
+    const dot = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    const badges = document.getElementById('status-badges');
+    const strip = document.getElementById('status-strip');
+    const clockEl = document.getElementById('clock');
+    const londonOpen = isOpen(SESSIONS[2], h, m);
+    const nyOpen = isOpen(SESSIONS[3], h, m);
+    const inLNY = londonOpen && nyOpen;
+    badges.innerHTML = ''; strip.classList.remove('highlight'); clockEl.classList.remove('overlap-glow'); document.body.classList.remove('overlap-active');
+    dot.style.boxShadow = '';
+    if (openSessions.length===0) {
+        dot.style.background='var(--muted)'; text.innerHTML='<strong>Markets quiet</strong> — Sydney opens at 00:00 CAT';
+    } else if (inLNY) {
+        dot.style.background='var(--overlap)'; dot.style.boxShadow='0 0 16px var(--overlap-glow)'; text.innerHTML='🔥 <strong>London + NY overlap active</strong> — Peak volatility'; strip.classList.add('highlight'); clockEl.classList.add('overlap-glow'); document.body.classList.add('overlap-active');
+        badges.innerHTML = '<span class="badge" style="color:var(--overlap);border-color:rgba(168,85,247,0.45)">Peak hours</span>';
+    } else if (londonOpen) {
+        dot.style.background='var(--london)'; dot.style.boxShadow='0 0 12px rgba(245,158,11,0.5)'; text.innerHTML='★ <strong>London session active</strong> — Prime window';
+        badges.innerHTML = '<span class="badge" style="color:var(--london);border-color:rgba(245,158,11,0.4)">Prime window</span>';
+    } else if (nyOpen) {
+        dot.style.background='var(--newyork)'; dot.style.boxShadow='0 0 12px rgba(239,68,68,0.5)'; text.innerHTML='<strong>New York session active</strong> — USD liquidity';
+    } else {
+        dot.style.background='var(--tokyo)'; dot.style.boxShadow='0 0 10px rgba(16,185,129,0.4)'; text.innerHTML='<strong>Asia session</strong> — JPY/AUD focus';
+    }
+    openSessions.forEach(sess => {
+        const sp = document.createElement('span'); sp.className='badge';
+        sp.style.color=sess.color; sp.style.borderColor=sess.color.replace('var(--','rgba(').replace(')',',0.35)');
+        sp.textContent=sess.name+' open'; badges.appendChild(sp);
+    });
+}
+function updateCards(cat) {
+    const h=cat.getHours(),m=cat.getMinutes(),s=cat.getSeconds();
+    SESSIONS.forEach(sess => {
+        const card=document.getElementById('card-'+sess.id), label=document.getElementById('label-'+sess.id),
+              cd=document.getElementById('cd-'+sess.id), bar=document.getElementById('bar-'+sess.id);
+        const open=isOpen(sess,h,m);
+        card.classList.toggle('active',open);
+        if(open) {
+            bar.style.opacity='1'; label.style.color=sess.color; label.textContent='● Open now';
+            cd.textContent='Closes in '+formatCountdown(secsUntilClose(sess,h,m,s));
+            cd.style.color='rgba(255,255,255,0.6)'; cd.style.background='rgba(255,255,255,0.06)';
+            card.style.borderColor=sess.color.replace('var(--','rgba(').replace(')',',0.25)');
+        } else {
+            bar.style.opacity='0.3'; label.style.color='var(--muted)'; label.textContent='Closed';
+            cd.textContent='Opens in '+formatCountdown(secsUntilOpen(sess,h,m,s));
+            cd.style.color='var(--muted)'; cd.style.background='rgba(255,255,255,0.04)';
+            card.style.borderColor='var(--border)';
+        }
+    });
+}
+function updateOverlaps(cat) {
+    const h=cat.getHours(),m=cat.getMinutes();
+    const london=isOpen(SESSIONS[2],h,m), ny=isOpen(SESSIONS[3],h,m), tokyo=isOpen(SESSIONS[1],h,m);
+    document.getElementById('ov-lny-status').textContent = (london&&ny) ? '🟢 Active now — trade now!' : 'Next: 15:00 CAT';
+    document.getElementById('ov-lny-status').style.color = (london&&ny) ? '#a855f7' : 'var(--muted)';
+    document.getElementById('overlap-lny').classList.toggle('blazing', london&&ny);
+    document.getElementById('ov-tj-status').textContent = (tokyo&&london) ? '🟢 Active now' : 'Brief 1-hour window';
+    document.getElementById('ov-tj-status').style.color = (tokyo&&london) ? 'var(--tokyo)' : 'var(--muted)';
+    document.getElementById('overlap-tj').style.borderColor = (tokyo&&london) ? 'rgba(16,185,129,0.4)' : 'var(--border)';
+}
+function updateNextSession(cat) {
+    const h=cat.getHours(),m=cat.getMinutes(),s=cat.getSeconds();
+    let next=null, minSecs=Infinity;
+    SESSIONS.forEach(sess => { if(!isOpen(sess,h,m)){ const sec=secsUntilOpen(sess,h,m,s); if(sec<minSecs){ minSecs=sec; next=sess; } } });
+    if(!next) SESSIONS.forEach(sess => { const sec=secsUntilOpen(sess,h,m,s); if(sec<minSecs){ minSecs=sec; next=sess; } });
+    if(next){
+        document.getElementById('nsb-name').textContent = `${next.flag} ${next.name} at ${pad(next.open)}:00 CAT`;
+        document.getElementById('nsb-countdown').textContent = formatCountdownShort(minSecs);
+        document.getElementById('nsb-countdown').style.color = next.color.replace('var(--','').replace(')','');
+    }
+}
+function dashboardTick() {
+    const cat = getCATTime();
+    const h=cat.getHours(),m=cat.getMinutes(),s=cat.getSeconds();
+    document.getElementById('clock').textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+    const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('date-display').textContent = `${days[cat.getDay()]}, ${cat.getDate()} ${months[cat.getMonth()]} ${cat.getFullYear()}`;
+    updateTimeline(cat); updateStatus(cat); updateCards(cat); updateOverlaps(cat); updateNextSession(cat);
+    if(notificationsEnabled) checkNotifications(cat);
+}
+
+// ========== Notifications ==========
+function checkNotifications(cat) {
+    const dayKey = cat.toDateString();
+    SESSIONS.forEach(sess => {
+        if(isOpen(sess, cat.getHours(), cat.getMinutes())) return;
+        const secs = secsUntilOpen(sess, cat.getHours(), cat.getMinutes(), cat.getSeconds());
+        const mins = Math.floor(secs/60);
+        if(mins <= NOTIFY_BEFORE_MINUTES && mins >= NOTIFY_BEFORE_MINUTES-1 && secs>0 && secs<(NOTIFY_BEFORE_MINUTES+1)*60) {
+            const key = sess.id+'-'+dayKey;
+            const now = Date.now();
+            if(!notifiedSessions[key] || (now - notifiedSessions[key] > NOTIFY_COOLDOWN)) {
+                notifiedSessions[key] = now;
+                sendNotification('⏰ Session Opening Soon', `${sess.flag} ${sess.name} opens in ~${mins} min at ${pad(sess.open)}:00 CAT`);
+                showToast(`${sess.flag} ${sess.name} opens in ${mins} min`);
+            }
+        }
+    });
+}
+function sendNotification(title, body) {
+    if(!notificationsEnabled || !('Notification' in window) || Notification.permission!=='granted') return;
+    new Notification(title, { body, icon: 'data:image/svg+xml,...' });
+}
+function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(()=>toast.classList.remove('show'), 3500);
+}
+function initNotif() {
+    if('Notification' in window && Notification.permission==='granted') { notificationsEnabled=true; updateNotifToggle(); }
+    document.getElementById('notif-toggle-wrap').addEventListener('click', toggleNotif);
+}
+function toggleNotif() {
+    if(notificationsEnabled) { notificationsEnabled=false; updateNotifToggle(); showToast('🔕 Alerts off'); }
+    else if('Notification' in window && Notification.permission==='granted') { notificationsEnabled=true; updateNotifToggle(); showToast('🔔 Alerts on'); }
+    else if('Notification' in window && Notification.permission!=='denied') {
+        Notification.requestPermission().then(p=>{
+            if(p==='granted'){ notificationsEnabled=true; updateNotifToggle(); showToast('🔔 Alerts enabled'); }
+            else showToast('Permission denied');
+        });
+    }
+}
+function updateNotifToggle() { document.getElementById('notif-toggle').classList.toggle('on', notificationsEnabled); }
+
+// ========== Journal UI ==========
+let editingTradeId = null;
+async function loadTradeList() {
+    const list = document.getElementById('trade-list');
+    const trades = await getAllTrades();
+    if(trades.length===0) { list.innerHTML = '<p style="color:var(--muted);font-size:12px;">No trades recorded yet.</p>'; return; }
+    list.innerHTML = trades.sort((a,b)=>new Date(b.date)-new Date(a.date)).map(t=>{
+        const profit = t.direction==='Buy' ? t.exit - t.entry : t.entry - t.exit;
+        const profitClass = profit>=0 ? 'win' : 'loss';
+        return `<div class="trade-item">
+            <div class="trade-info"><span class="pair">${t.pair}</span> ${t.direction} · ${new Date(t.date).toLocaleString()}</div>
+            <div>P/L: <span class="trade-profit ${profitClass}">${profit.toFixed(5)}</span></div>
+            <button class="delete-btn" data-id="${t.id}">&times;</button>
+        </div>`;
+    }).join('');
+    document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', async (e)=>{
+        const id = Number(e.target.dataset.id);
+        await deleteTrade(id); loadTradeList();
+    }));
+}
+async function populateForm(trade) {
+    document.getElementById('trade-date').value = trade.date.slice(0,16);
+    document.getElementById('trade-pair').value = trade.pair;
+    document.getElementById('trade-direction').value = trade.direction;
+    document.getElementById('trade-entry').value = trade.entry;
+    document.getElementById('trade-exit').value = trade.exit;
+    document.getElementById('trade-sl').value = trade.sl || '';
+    document.getElementById('trade-tp').value = trade.tp || '';
+    document.getElementById('trade-notes').value = trade.notes || '';
+}
+function resetForm() {
+    document.getElementById('trade-form').classList.remove('show');
+    editingTradeId = null;
+    document.getElementById('trade-date').value = '';
+    document.getElementById('trade-pair').value = '';
+    document.getElementById('trade-entry').value = '';
+    document.getElementById('trade-exit').value = '';
+    document.getElementById('trade-sl').value = '';
+    document.getElementById('trade-tp').value = '';
+    document.getElementById('trade-notes').value = '';
+}
+async function saveTrade() {
+    const trade = {
+        date: document.getElementById('trade-date').value || new Date().toISOString(),
+        pair: document.getElementById('trade-pair').value.toUpperCase(),
+        direction: document.getElementById('trade-direction').value,
+        entry: parseFloat(document.getElementById('trade-entry').value),
+        exit: parseFloat(document.getElementById('trade-exit').value),
+        sl: parseFloat(document.getElementById('trade-sl').value) || null,
+        tp: parseFloat(document.getElementById('trade-tp').value) || null,
+        notes: document.getElementById('trade-notes').value
+    };
+    if(!trade.pair || isNaN(trade.entry) || isNaN(trade.exit)) return showToast('Please fill pair, entry, exit');
+    await addTrade(trade);
+    resetForm(); loadTradeList(); showToast('Trade saved');
+}
+
+// ========== Python Analysis (Pyodide) ==========
+async function loadPyodide() {
+    if(pyodideLoaded) return;
+    document.getElementById('load-python-btn').disabled = true;
+    document.getElementById('load-python-btn').textContent = 'Loading Python...';
+    try {
+        if(!window.pyodide) {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js';
+            await new Promise((resolve, reject)=>{ script.onload=resolve; script.onerror=reject; document.head.appendChild(script); });
+        }
+        pyodide = await loadPyodide();
+        pyodideLoaded = true;
+        document.getElementById('analyze-btn').disabled = false;
+        document.getElementById('load-python-btn').style.display = 'none';
+        showToast('Python engine ready');
+    } catch(e) {
+        showToast('Failed to load Python. Use JSON export instead.');
+        document.getElementById('load-python-btn').disabled = false;
+        document.getElementById('load-python-btn').textContent = '⚡ Load Python Engine';
+    }
+}
+async function analyzeTrades() {
+    if(!pyodideLoaded) return showToast('Please load Python engine first');
+    const trades = await getAllTrades();
+    if(trades.length===0) return showToast('No trades to analyze');
+    const outputBox = document.getElementById('analysis-box');
+    const output = document.getElementById('analysis-output');
+    outputBox.classList.add('show');
+    output.textContent = 'Analyzing...';
+    const tradeData = trades.map(t=>({
+        pair: t.pair,
+        direction: t.direction,
+        entry: t.entry,
+        exit: t.exit,
+        profit: t.direction==='Buy' ? t.exit - t.entry : t.entry - t.exit
+    }));
+    const code = `
+import json
+trades = json.loads('${JSON.stringify(tradeData)}')
+wins = [t for t in trades if t['profit'] > 0]
+losses = [t for t in trades if t['profit'] < 0]
+total = len(trades)
+win_rate = len(wins)/total*100 if total else 0
+avg_win = sum(t['profit'] for t in wins)/len(wins) if wins else 0
+avg_loss = sum(t['profit'] for t in losses)/len(losses) if losses else 0
+total_profit = sum(t['profit'] for t in trades)
+result = f"""Trade Analysis (Python)
+=========================
+Total trades: {total}
+Win rate: {win_rate:.1f}%
+Wins: {len(wins)}, Losses: {len(losses)}
+Total P/L: {total_profit:.5f}
+Average win: {avg_win:.5f}
+Average loss: {avg_loss:.5f}
+Risk/reward (avg win/avg loss): {abs(avg_win/avg_loss) if avg_loss else 'N/A'}
+"""
+result
+    `;
+    try {
+        const res = await pyodide.runPythonAsync(code);
+        output.textContent = res;
+    } catch(e) {
+        output.textContent = 'Python error: ' + e.message;
+    }
+}
+function exportTradesJSON() {
+    getAllTrades().then(trades => {
+        const blob = new Blob([JSON.stringify(trades, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `trades_${new Date().toISOString().slice(0,10)}.json`; a.click();
+        URL.revokeObjectURL(url);
+        showToast('Trades exported');
+    });
+}
+
+// ========== Init ==========
+openDB().then(() => {
+    loadTradeList();
+    document.getElementById('add-trade-btn').addEventListener('click', ()=>document.getElementById('trade-form').classList.add('show'));
+    document.getElementById('cancel-trade-btn').addEventListener('click', resetForm);
+    document.getElementById('save-trade-btn').addEventListener('click', saveTrade);
+    document.getElementById('load-python-btn').addEventListener('click', loadPyodide);
+    document.getElementById('analyze-btn').addEventListener('click', analyzeTrades);
+    document.getElementById('export-btn').addEventListener('click', exportTradesJSON);
+    // Show load python button if not loaded
+    document.getElementById('load-python-btn').style.display = 'inline-block';
+});
+buildSessionCards();
+initNotif();
+dashboardTick();
+setInterval(dashboardTick, 1000);
+setInterval(()=>{ if(notificationsEnabled) checkNotifications(getCATTime()); }, 30000);
+
+// Tab switching
+document.getElementById('tab-dashboard-btn').addEventListener('click', ()=>{
+    document.getElementById('tab-dashboard').classList.add('active');
+    document.getElementById('tab-journal').classList.remove('active');
+    document.getElementById('tab-dashboard-btn').classList.add('active');
+    document.getElementById('tab-journal-btn').classList.remove('active');
+});
+document.getElementById('tab-journal-btn').addEventListener('click', ()=>{
+    document.getElementById('tab-journal').classList.add('active');
+    document.getElementById('tab-dashboard').classList.remove('active');
+    document.getElementById('tab-journal-btn').classList.add('active');
+    document.getElementById('tab-dashboard-btn').classList.remove('active');
+    loadTradeList(); // refresh
+});
+</script>
+</body>
+</html>
